@@ -7,3 +7,7 @@ OTHER_CODE_SIGN_FLAGS = --timestamp
 SWIFT_OPTIMIZATION_LEVEL = -O
 SWIFT_COMPILATION_MODE = wholemodule
 DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+
+// Sparkle: appcast on GitHub Pages and the EdDSA public key (the private key stays in the release manager's keychain).
+SPARKLE_FEED_URL = https:/$()/teamsnaptiva.github.io/screenshotter/appcast.xml
+SPARKLE_PUBLIC_KEY = N1z13SNOVokSVSYzQUnlYdjIKMhYCgCV54RrbSoJuzo=

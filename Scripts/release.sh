@@ -1,22 +1,19 @@
 #!/usr/bin/env bash
-# Builds a distributable release: archive → Developer ID signing → notarization → stapled DMG → Sparkle appcast →
-# Homebrew cask. Used by .github/workflows/release.yml and runnable locally.
+# Builds a distributable release on the release manager's Mac: archive → Developer ID signing → notarization →
+# stapled DMG → Sparkle appcast → Homebrew cask, written to dist/. Publish with Scripts/publish.sh.
 #
-# Required environment (distribution):
-#   VERSION                 e.g. v1.2.0 or 1.2.0
-#   DEVELOPER_ID_IDENTITY   "Developer ID Application: Name (TEAMID)"
-#   TEAM_ID                 Apple Developer team id
+# Environment:
+#   VERSION                 e.g. v1.2.0 (defaults to the latest tag)
+#   DEVELOPER_ID_IDENTITY   optional; defaults to the "Developer ID Application" identity in the keychain
 #   NOTARY_KEY_PATH, NOTARY_KEY_ID, NOTARY_ISSUER_ID   App Store Connect API key for notarytool
-#   SPARKLE_PUBLIC_KEY      EdDSA public key (base64), embedded in Info.plist
-#   SPARKLE_PRIVATE_KEY     EdDSA private key (base64), signs the DMG for the appcast
+#   SPARKLE_PRIVATE_KEY     optional; by default sign_update uses the EdDSA key stored in the login keychain
 #
-# DRY_RUN=1 signs with your local identity (or ad hoc), skips notarization and appcast signing. Use it to verify the
-# pipeline without Developer ID credentials.
+# The Sparkle feed URL and public key come from Config/Release.xcconfig.
+# DRY_RUN=1 skips notarization and appcast signing to verify the pipeline without credentials.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 REPOSITORY="teamsnaptiva/screenshotter"
-FEED_URL="https://teamsnaptiva.github.io/screenshotter/appcast.xml"
 SPARKLE_VERSION="2.11.0"
 DRY_RUN="${DRY_RUN:-0}"
 
@@ -32,15 +29,16 @@ DMG="$DIST/Screenshotter-$VERSION.dmg"
 log() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 require() { [[ -n "${!1:-}" ]] || { echo "error: $1 is required" >&2; exit 1; }; }
 
+KEYCHAIN_IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
 if [[ "$DRY_RUN" != "1" ]]; then
-  for var in DEVELOPER_ID_IDENTITY TEAM_ID NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER_ID SPARKLE_PUBLIC_KEY SPARKLE_PRIVATE_KEY; do require "$var"; done
-  SIGN_IDENTITY="$DEVELOPER_ID_IDENTITY"
+  for var in NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER_ID; do require "$var"; done
+  SIGN_IDENTITY="${DEVELOPER_ID_IDENTITY:-$KEYCHAIN_IDENTITY}"
+  [[ -n "$SIGN_IDENTITY" ]] || { echo "error: no Developer ID Application identity found" >&2; exit 1; }
 else
-  SIGN_IDENTITY="${DEVELOPER_ID_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ {print $2; exit}')}"
+  SIGN_IDENTITY="${DEVELOPER_ID_IDENTITY:-${KEYCHAIN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}}"
   SIGN_IDENTITY="${SIGN_IDENTITY:--}"
-  TEAM_ID="${TEAM_ID:-}"
-  SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-}"
 fi
+TEAM_ID="$(echo "$SIGN_IDENTITY" | sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p')"
 
 rm -rf "$DIST" "$ARCHIVE" "$EXPORT_DIR"
 mkdir -p "$DIST" "$EXPORT_DIR"
@@ -49,14 +47,11 @@ log "Generating project"
 xcodegen generate --quiet
 
 log "Archiving Screenshotter $VERSION ($BUILD_NUMBER)"
-FEED_SETTING="$FEED_URL"
-[[ -z "$SPARKLE_PUBLIC_KEY" ]] && FEED_SETTING=""
 xcodebuild -project Screenshotter.xcodeproj -scheme Screenshotter -configuration Release \
   -archivePath "$ARCHIVE" -destination 'generic/platform=macOS' \
   MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SIGN_IDENTITY" DEVELOPMENT_TEAM="$TEAM_ID" \
   OTHER_CODE_SIGN_FLAGS="--timestamp --options=runtime" \
-  SPARKLE_FEED_URL="$FEED_SETTING" SPARKLE_PUBLIC_KEY="$SPARKLE_PUBLIC_KEY" \
   archive -quiet
 
 cp -R "$ARCHIVE/Products/Applications/Screenshotter.app" "$APP"
@@ -119,7 +114,11 @@ if [[ "$DRY_RUN" != "1" ]]; then
   TOOLS="build/sparkle-tools"
   mkdir -p "$TOOLS"
   curl -sSL "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz" | tar -xJ -C "$TOOLS"
-  SIGNATURE="$(echo "$SPARKLE_PRIVATE_KEY" | "$TOOLS/bin/sign_update" --ed-key-file - -p "$DMG")"
+  if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+    SIGNATURE="$(echo "$SPARKLE_PRIVATE_KEY" | "$TOOLS/bin/sign_update" --ed-key-file - -p "$DMG")"
+  else
+    SIGNATURE="$("$TOOLS/bin/sign_update" -p "$DMG")"
+  fi
 fi
 NOTES_HTML="$(Scripts/changelog-section.sh "$VERSION" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')"
 cat > "$DIST/appcast.xml" <<XML

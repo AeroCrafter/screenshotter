@@ -5,10 +5,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-- Scripted scrolling capture through the URL scheme: `screenshotter://capture?mode=scrolling&rect=…&duration=…`.
-
-## [1.0.0]
+## [1.0.0] - 2026-12-16
 
 ### Added
 - Area capture on a frozen screen with pixel loupe, HEX color picker, size readout, handles, keyboard nudging and window snapping.
@@ -21,7 +18,7 @@ All notable changes to this project are documented here. The format follows
 - Crop, zoom, re-editable `.screenshotter` projects, autosave and crash recovery.
 - Copy, save (PNG/JPEG/HEIC/TIFF/PDF), Save As, pin to screen, share, quick-access thumbnail with drag and drop.
 - Searchable local capture history.
-- `screenshotter://` URL scheme for automation.
+- `screenshotter://` URL scheme for automation, including scripted scrolling capture.
 - Fully configurable shortcuts, toolbar, palette, after-capture actions, appearance and filename templates.
 - English and Turkish localization, VoiceOver labels and keyboard control.
 - Sparkle updates, notarized DMG and Homebrew cask.
