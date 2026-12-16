@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ## [1.0.2] - 2026-12-16
 
 ### Fixed
+- The app no longer quits when a click finishes the overlay (window capture, text capture and scrolling-capture area selection).
 - Window capture and window snapping no longer pick the Dock's invisible full-screen window instead of the window under the pointer.
 - Removed layout constraint warnings from the overlay labels.
 

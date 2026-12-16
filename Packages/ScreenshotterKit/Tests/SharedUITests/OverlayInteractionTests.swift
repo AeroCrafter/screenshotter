@@ -72,7 +72,7 @@ struct OverlayInteractionTests {
         controller.mouseUp(event(.leftMouseUp, at: end, in: view, modifiers: modifiers), at: end, in: view)
     }
 
-    @Test func selectAnnotateAndCopy() throws {
+    @Test func selectAnnotateAndCopy() async throws {
         let settings = makeSettings()
         var result: OverlayResult?
         let controller = OverlayController(snapshots: [makeSnapshot()], windows: [], mode: .annotate, settings: settings) { result = $0 }
@@ -111,10 +111,11 @@ struct OverlayInteractionTests {
         model.tool = .arrow
         model.selection = [model.document.annotations[0].id]
         view.update()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        try await Task.sleep(for: .milliseconds(400))
         try writeUISnapshot(of: view, named: "overlay-annotate")
 
         controller.perform(.copy)
+        try await Task.sleep(for: .milliseconds(100))
         guard case .finished(let document, let action, let region)? = result else {
             Issue.record("Overlay did not finish")
             return
@@ -149,7 +150,7 @@ struct OverlayInteractionTests {
         controller.cancel()
     }
 
-    @Test func pickRegionReturnsImmediately() throws {
+    @Test func pickRegionReturnsImmediately() async throws {
         var result: OverlayResult?
         let controller = OverlayController(snapshots: [makeSnapshot()], windows: [], mode: .pickRegion(purpose: .recognizeText), settings: makeSettings()) {
             result = $0
@@ -157,6 +158,7 @@ struct OverlayInteractionTests {
         controller.prepareWindows()
         let view = try #require(controller.view(for: 1))
         drag(controller, view: view, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 210, y: 110))
+        try await Task.sleep(for: .milliseconds(100))
         guard case .region(_, let rect)? = result else {
             Issue.record("Expected a region result")
             return
@@ -164,7 +166,7 @@ struct OverlayInteractionTests {
         #expect(rect == CGRect(x: 10, y: 10, width: 200, height: 100))
     }
 
-    @Test func keyboardShortcutsInOverlay() throws {
+    @Test func keyboardShortcutsInOverlay() async throws {
         var result: OverlayResult?
         let controller = OverlayController(snapshots: [makeSnapshot()], windows: [], mode: .annotate, settings: makeSettings()) { result = $0 }
         controller.prepareWindows()
@@ -187,6 +189,7 @@ struct OverlayInteractionTests {
             with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0, windowNumber: view.window!.windowNumber, context: nil, characters: "s",
             charactersIgnoringModifiers: "s", isARepeat: false, keyCode: 1)!
         controller.keyDown(save, in: view)
+        try await Task.sleep(for: .milliseconds(100))
         guard case .finished(_, let action, _)? = result else {
             Issue.record("Expected a finished result")
             return

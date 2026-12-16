@@ -135,7 +135,10 @@ public final class OverlayController {
         }
         // Give focus back to the app the user was in (scrolling capture relies on this so scroll events reach it).
         if restoreFocus { previousApplication?.activate() }
-        completion(result)
+        // Deliver after the current event has been fully handled: the receiver typically releases this controller,
+        // and views may still be finishing the mouse or key event that ended the overlay.
+        let completion = self.completion
+        DispatchQueue.main.async { completion(result) }
     }
 
     // MARK: - Snapshot helpers

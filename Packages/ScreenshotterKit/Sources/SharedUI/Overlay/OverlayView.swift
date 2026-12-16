@@ -9,7 +9,8 @@ import SwiftUI
 @MainActor
 final class OverlayView: NSView {
     let snapshot: DisplaySnapshot
-    unowned let controller: OverlayController
+    /// Weak so a view that is still finishing an event never touches a controller that has already been released.
+    private weak var controllerRef: OverlayController?
 
     private(set) var canvasView: AnnotationCanvasView?
     private let imageLayer = CALayer()
@@ -34,7 +35,7 @@ final class OverlayView: NSView {
 
     init(snapshot: DisplaySnapshot, controller: OverlayController) {
         self.snapshot = snapshot
-        self.controller = controller
+        controllerRef = controller
         super.init(frame: CGRect(origin: .zero, size: snapshot.pointSize))
         wantsLayer = true
         layerContentsRedrawPolicy = .never
@@ -112,6 +113,7 @@ final class OverlayView: NSView {
     // MARK: - Hint
 
     private func configureHint() {
+        guard let controller = controllerRef else { return }
         let text: String
         switch controller.mode {
         case .annotate: text = L("Drag to select · Click a window or the screen · Space: window snapping · Esc: cancel")
@@ -136,15 +138,16 @@ final class OverlayView: NSView {
     // MARK: - Annotation UI
 
     func installAnnotationUI(model: AnnotationEditorModel, actions: [[ToolbarAction]]) {
+        guard let controller = controllerRef else { return }
         removeAnnotationUI()
         let canvas = AnnotationCanvasView(model: model, renderer: controller.renderer, mode: .overlay)
         canvas.frame = bounds
         canvas.handlesCommandKeys = true
         canvas.forwardsMouseToSuperview = true
         canvas.unhandledKeyDown = { [weak self] event in
-            guard let self else { return false }
+            guard let self, let controller = self.controllerRef else { return false }
             let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            return self.controller.handleOverlayKey(event, flags: flags, characters: event.charactersIgnoringModifiers?.lowercased() ?? "", in: self)
+            return controller.handleOverlayKey(event, flags: flags, characters: event.charactersIgnoringModifiers?.lowercased() ?? "", in: self)
         }
         addSubview(canvas, positioned: .below, relativeTo: loupe)
         canvasView = canvas
@@ -186,8 +189,8 @@ final class OverlayView: NSView {
             _ = model.settings.values.palette
         } onChange: { [weak self, weak model] in
             DispatchQueue.main.async {
-                guard let self, let model, self.canvasView?.model === model else { return }
-                self.actionHost?.rootView = ActionBarView(groups: self.controller.actionGroups(), size: self.controller.settings.toolbarSize)
+                guard let self, let model, let controller = self.controllerRef, self.canvasView?.model === model else { return }
+                self.actionHost?.rootView = ActionBarView(groups: controller.actionGroups(), size: controller.settings.toolbarSize)
                 self.layoutToolbars()
                 self.observeModel(model)
             }
@@ -196,9 +199,10 @@ final class OverlayView: NSView {
 
     // MARK: - Layout
 
-    private var isActive: Bool { controller.activeDisplayID == snapshot.displayID }
+    private var isActive: Bool { controllerRef?.activeDisplayID == snapshot.displayID }
 
     func update() {
+        guard let controller = controllerRef else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -269,6 +273,7 @@ final class OverlayView: NSView {
     }
 
     private func layoutToolbars() {
+        guard let controller = controllerRef else { return }
         guard let toolHost, let styleHost, let actionHost, isActive else {
             toolHost?.isHidden = true
             styleHost?.isHidden = true
@@ -349,6 +354,7 @@ final class OverlayView: NSView {
     }
 
     func updateHover(at point: CGPoint) {
+        guard let controller = controllerRef else { return }
         hoverPoint = point
         if let hovered = controller.hoveredWindow(at: point, on: snapshot) {
             hoveredWindowRect = hovered.rect
@@ -375,7 +381,7 @@ final class OverlayView: NSView {
     }
 
     private var showsLoupe: Bool {
-        guard controller.settings.showMagnifier, hoverPoint != nil else { return false }
+        guard let controller = controllerRef, controller.settings.showMagnifier, hoverPoint != nil else { return false }
         switch controller.phase {
         case .hovering: return true
         case .selecting, .adjusting: return isActive || controller.phase == .hovering
@@ -405,6 +411,7 @@ final class OverlayView: NSView {
     var hoverHexColor: String? { loupe.isHidden ? nil : loupe.hexColor }
 
     private func updateGuides() {
+        guard let controller = controllerRef else { return }
         guard controller.settings.showCrosshairGuides, let point = hoverPoint, showsLoupe else {
             guidesLayer.path = nil
             return
@@ -444,12 +451,14 @@ final class OverlayView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         window?.makeKey()
         controller.mouseDown(event, at: localPoint(event), in: self)
         updateCursor(at: localPoint(event))
     }
 
     override func mouseDragged(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         let point = localPoint(event)
         controller.mouseDragged(event, at: point, in: self)
         hoverPoint = point
@@ -458,11 +467,13 @@ final class OverlayView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         controller.mouseUp(event, at: localPoint(event), in: self)
         updateCursor(at: localPoint(event))
     }
 
     override func mouseMoved(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         let point = localPoint(event)
         controller.mouseMoved(at: point, in: self)
         updateCursor(at: point)
@@ -477,14 +488,17 @@ final class OverlayView: NSView {
     }
 
     override func rightMouseDown(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         controller.rightMouseDown(at: localPoint(event), in: self)
     }
 
     override func keyDown(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         controller.keyDown(event, in: self)
     }
 
     override func keyUp(with event: NSEvent) {
+        guard let controller = controllerRef else { return }
         controller.keyUp(event)
     }
 
@@ -493,6 +507,7 @@ final class OverlayView: NSView {
     }
 
     private func updateCursor(at point: CGPoint) {
+        guard let controller = controllerRef else { return }
         switch controller.phase {
         case .hovering, .selecting:
             NSCursor.crosshair.set()
