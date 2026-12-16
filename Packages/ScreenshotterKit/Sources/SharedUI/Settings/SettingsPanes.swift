@@ -18,7 +18,7 @@ struct GeneralPane: View {
     var body: some View {
         Form {
             Section {
-                Toggle(L("Open at login"), isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+                Toggle(L("Open at login"), isOn: Binding(get: { launchAtLogin }, set: { enabled in setLaunchAtLogin(enabled) }))
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.red)
                 }
