@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.0.2] - 2026-12-16
 
+### Changed
+- Area and window capture are now clearly separate: area mode shows only the crosshair, window mode highlights windows, and Space switches between them. Highlighting windows in area mode is an option in Settings › Capture.
+
 ### Fixed
 - The app no longer quits when a click finishes the overlay (window capture, text capture and scrolling-capture area selection).
 - Window capture and window snapping no longer pick the Dock's invisible full-screen window instead of the window under the pointer.

@@ -16,7 +16,9 @@ public struct SettingsSnapshot: Codable, Equatable, Sendable {
     // Capture
     public var captureCursor = false
     public var windowShadow = true
-    public var windowSnapping = true
+    /// Highlights the window under the pointer in area mode (clicking then captures that window). Off by default
+    /// so area and window capture are clearly different; Space switches modes in the overlay.
+    public var highlightWindowsInAreaMode = false
     public var showMagnifier = true
     public var showCrosshairGuides = false
     public var dimOpacity: Double = 0.4
@@ -64,7 +66,7 @@ public struct SettingsSnapshot: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case hasCompletedOnboarding, showDockIcon, playSounds, appearance, menuBarIcon
-        case captureCursor, windowShadow, windowSnapping, showMagnifier, showCrosshairGuides, dimOpacity
+        case captureCursor, windowShadow, highlightWindowsInAreaMode, showMagnifier, showCrosshairGuides, dimOpacity
         case overlayEnterAction, afterCaptureActions, showQuickAccess, quickAccessPosition, quickAccessAutoDismiss
         case saveFormat, jpegQuality, saveDirectoryPath, filenameTemplate, downscaleRetina, saveCounter
         case historyEnabled, historyLimit, historyMaxAgeDays
@@ -86,7 +88,7 @@ public struct SettingsSnapshot: Codable, Equatable, Sendable {
         menuBarIcon = value(.menuBarIcon, d.menuBarIcon)
         captureCursor = value(.captureCursor, d.captureCursor)
         windowShadow = value(.windowShadow, d.windowShadow)
-        windowSnapping = value(.windowSnapping, d.windowSnapping)
+        highlightWindowsInAreaMode = value(.highlightWindowsInAreaMode, d.highlightWindowsInAreaMode)
         showMagnifier = value(.showMagnifier, d.showMagnifier)
         showCrosshairGuides = value(.showCrosshairGuides, d.showCrosshairGuides)
         dimOpacity = value(.dimOpacity, d.dimOpacity)

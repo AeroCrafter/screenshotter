@@ -591,12 +591,12 @@
         }
       }
     },
-    "Click a window to capture it · Esc: cancel": {
+    "Click a window to capture it · Space: select an area · Esc: cancel": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yakalamak için bir pencereye tıklayın · Esc: vazgeç"
+            "value": "Yakalamak için bir pencereye tıklayın · Boşluk: alan seç · Esc: vazgeç"
           }
         }
       }
@@ -951,12 +951,12 @@
         }
       }
     },
-    "Drag to select · Click a window or the screen · Space: window snapping · Esc: cancel": {
+    "Drag to select an area · Space: capture a window · Esc: cancel": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seçmek için sürükleyin · Pencereye ya da ekrana tıklayın · Boşluk: pencere yakalama · Esc: vazgeç"
+            "value": "Alan seçmek için sürükleyin · Boşluk: pencere yakala · Esc: vazgeç"
           }
         }
       }
@@ -1217,6 +1217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Denetçiyi Gizle"
+          }
+        }
+      }
+    },
+    "Highlight windows while selecting an area": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alan seçerken pencereleri vurgula"
           }
         }
       }
@@ -2407,16 +2417,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boyut"
-          }
-        }
-      }
-    },
-    "Snap to windows when clicking": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tıklayınca pencereye yapış"
           }
         }
       }

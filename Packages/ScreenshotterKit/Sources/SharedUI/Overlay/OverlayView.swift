@@ -32,6 +32,7 @@ final class OverlayView: NSView {
     private var hoverPoint: CGPoint?
     private var hoveredWindowRect: CGRect?
     private var messageWorkItem: DispatchWorkItem?
+    private var hintFadeWorkItem: DispatchWorkItem?
 
     init(snapshot: DisplaySnapshot, controller: OverlayController) {
         self.snapshot = snapshot
@@ -94,7 +95,7 @@ final class OverlayView: NSView {
         loupe.isHidden = true
         addSubview(loupe)
 
-        configureHint()
+        showHint()
         update()
     }
 
@@ -108,31 +109,37 @@ final class OverlayView: NSView {
     func tearDown() {
         canvasView?.model.host = nil
         messageWorkItem?.cancel()
+        hintFadeWorkItem?.cancel()
     }
 
     // MARK: - Hint
 
-    private func configureHint() {
+    /// Shows the hint for the current mode, fading it out after a few seconds.
+    func showHint() {
         guard let controller = controllerRef else { return }
         let text: String
         switch controller.mode {
-        case .annotate: text = L("Drag to select · Click a window or the screen · Space: window snapping · Esc: cancel")
+        case .annotate: text = L("Drag to select an area · Space: capture a window · Esc: cancel")
         case .pickRegion(.recognizeText): text = L("Select the text to recognize · Esc: cancel")
         case .pickRegion(.scrolling): text = L("Select the area that scrolls · Esc: cancel")
-        case .pickWindow: text = L("Click a window to capture it · Esc: cancel")
+        case .pickWindow: text = L("Click a window to capture it · Space: select an area · Esc: cancel")
         }
         hintLabel.text = text
-        hintLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        hintLabel.font = .systemFont(ofSize: 13, weight: .semibold)
         let size = hintLabel.fittingSize
         hintLabel.frame = CGRect(x: (bounds.width - size.width) / 2, y: bounds.height - size.height - 60, width: size.width, height: size.height)
+        hintLabel.alphaValue = 1
         hintLabel.isHidden = NSScreen.underMouse?.displayID != snapshot.displayID
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+        hintFadeWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.4
                 self.hintLabel.animator().alphaValue = 0
             }
         }
+        hintFadeWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: work)
     }
 
     // MARK: - Annotation UI

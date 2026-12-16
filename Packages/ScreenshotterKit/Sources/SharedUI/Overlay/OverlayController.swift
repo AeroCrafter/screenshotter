@@ -50,7 +50,8 @@ public final class OverlayController {
         case forwarding
     }
 
-    public let mode: OverlayMode
+    /// The current mode; Space switches between area and window capture while hovering.
+    public private(set) var mode: OverlayMode
     let settings: AppSettings
     let renderer = AnnotationRenderer()
     let snapshots: [DisplaySnapshot]
@@ -81,7 +82,7 @@ public final class OverlayController {
         self.mode = mode
         self.settings = settings
         self.completion = completion
-        self.windowSnappingActive = mode == .pickWindow || settings.windowSnapping
+        self.windowSnappingActive = mode == .pickWindow || settings.highlightWindowsInAreaMode
     }
 
     // MARK: - Lifecycle
@@ -427,10 +428,21 @@ public final class OverlayController {
 
         if event.keyCode == 49, !flags.contains(.command) {  // space
             if phase == .hovering {
-                if mode != .pickWindow {
+                switch mode {
+                case .annotate:
+                    mode = .pickWindow
+                    windowSnappingActive = true
+                case .pickWindow:
+                    mode = .annotate
+                    windowSnappingActive = false
+                case .pickRegion:
                     windowSnappingActive.toggle()
-                    updateAllViews()
                 }
+                for window in overlayWindows {
+                    window.overlayView.showHint()
+                    window.overlayView.refreshHover(at: NSEvent.mouseLocation)
+                }
+                updateAllViews()
             } else {
                 spaceHeld = true
             }

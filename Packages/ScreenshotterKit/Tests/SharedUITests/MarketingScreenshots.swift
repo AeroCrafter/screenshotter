@@ -86,7 +86,7 @@ struct MarketingScreenshots {
         // WindowInfo frames are AppKit global (bottom-left origin).
         let appKitFrame = CGRect(x: frame.minX, y: Self.desktopSize.height - frame.maxY, width: frame.width, height: frame.height)
         let window = WindowInfo(id: 7, frame: appKitFrame, title: "Revenue", ownerName: "Analytics", ownerPID: 42, layer: 0)
-        let controller = OverlayController(snapshots: [snapshot], windows: [window], mode: .annotate, settings: makeSettings()) { _ in }
+        let controller = OverlayController(snapshots: [snapshot], windows: [window], mode: .pickWindow, settings: makeSettings()) { _ in }
         controller.prepareWindows()
         let view = try #require(controller.view(for: 1))
         view.updateHover(at: CGPoint(x: 760, y: 700))

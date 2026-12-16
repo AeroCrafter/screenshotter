@@ -164,6 +164,7 @@ final class AppCoordinator {
     /// Starts a capture. `actions` overrides the configured after-capture actions (URL scheme).
     func startCapture(_ mode: CaptureMode, delay: Int = 0, actions: [PostCaptureAction]? = nil) {
         guard !isBusy else {
+            logger.notice("Capture \(mode.rawValue, privacy: .public) requested while busy; cancelling the current overlay")
             overlay?.cancel()
             return
         }
@@ -282,6 +283,16 @@ final class AppCoordinator {
 
     private func area(_ rect: CGRect) -> CGFloat { rect.isNull ? 0 : rect.width * rect.height }
 
+    /// A privacy-safe description of an overlay result for diagnostics (no image content or window titles).
+    private static func describe(_ result: OverlayResult) -> String {
+        switch result {
+        case .cancelled: "cancelled"
+        case .finished(_, let action, let region): "action \(action) on \(Int(region.rect.width))×\(Int(region.rect.height)) pt"
+        case .region(_, let rect): "region \(Int(rect.width))×\(Int(rect.height)) pt"
+        case .window(let info): "window from \(info.ownerName)"
+        }
+    }
+
     private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
         let elapsed = ContinuousClock.now - start
         return Int(elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000)
@@ -314,6 +325,7 @@ final class AppCoordinator {
     }
 
     private func handleOverlayResult(_ result: OverlayResult, mode: OverlayMode, actions: [PostCaptureAction]?) {
+        logger.notice("Overlay \(String(describing: mode), privacy: .public) finished: \(Self.describe(result), privacy: .public)")
         switch result {
         case .cancelled:
             break
@@ -407,8 +419,10 @@ final class AppCoordinator {
     private func startScrolling(snapshot: DisplaySnapshot, rect: CGRect, actions: [PostCaptureAction]?) {
         isBusy = true
         let frontmost = NSWorkspace.shared.frontmostApplication?.localizedName
+        logger.notice("Scrolling capture started for \(Int(rect.width))×\(Int(rect.height)) pt")
         let controller = ScrollingCaptureController(snapshot: snapshot, rect: rect, service: captureService) { [weak self] image, scale in
             guard let self else { return }
+            self.logger.notice("Scrolling capture ended: \(image.map { "\($0.width)×\($0.height) px" } ?? "cancelled", privacy: .public)")
             self.scrolling = nil
             self.isBusy = false
             guard let image else { return }

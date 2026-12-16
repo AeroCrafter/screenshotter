@@ -34,7 +34,7 @@ screenshot app — then relaunch.
 
 **Capture**
 - Area capture with a frozen screen, pixel loupe (with HEX color picking — press `C`), size readout and 8 resize handles
-- Click to snap to any window, or capture the whole screen; Space toggles window snapping
+- Separate area and window capture modes — press Space to switch between them
 - Window capture with or without the window shadow
 - Fullscreen, timed (3/5/10 s), repeat-last-region and **scrolling capture** (stitched automatically, sticky headers handled)
 - **Text capture (OCR)** in many languages, plus QR/barcode detection — all on device
@@ -67,7 +67,7 @@ screenshot app — then relaunch.
 | Window, scrolling, text, repeat, all-in-one, history | assign in Settings ▸ Capture |
 
 In the capture overlay: `⌘C` copy · `⌘S` save · `⇧⌘S` save as · `⌘E` editor · `⌘P` pin · `⌘T` copy text ·
-`⏎` default action · `Esc` cancel · arrows move the selection (`⌥` resizes, `⇧` × 10) ·
+`⏎` default action · `Esc` cancel · `Space` switch between area and window capture · arrows move the selection (`⌥` resizes, `⇧` × 10) ·
 `V A R O L P H T N B X S M E U` choose tools · `⌘Z / ⇧⌘Z` undo/redo.
 
 ## Automation (URL scheme)

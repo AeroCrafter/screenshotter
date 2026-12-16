@@ -138,7 +138,9 @@ struct OverlayInteractionTests {
 
     @Test func clickSnapsToHoveredWindow() throws {
         let window = WindowInfo(id: 9, frame: CGRect(x: 120, y: 110, width: 550, height: 350), title: "Docs", ownerName: "Safari", ownerPID: 1, layer: 0)
-        let controller = OverlayController(snapshots: [makeSnapshot()], windows: [window], mode: .annotate, settings: makeSettings()) { _ in }
+        let settings = makeSettings()
+        settings.highlightWindowsInAreaMode = true
+        let controller = OverlayController(snapshots: [makeSnapshot()], windows: [window], mode: .annotate, settings: settings) { _ in }
         controller.prepareWindows()
         let view = try #require(controller.view(for: 1))
         view.updateHover(at: CGPoint(x: 300, y: 300))
@@ -148,6 +150,30 @@ struct OverlayInteractionTests {
         // AppKit y-up frame converts to local top-left coordinates: y = 560 - (110 + 350) = 100.
         #expect(controller.selection == CGRect(x: 120, y: 100, width: 550, height: 350))
         controller.cancel()
+    }
+
+    @Test func areaModeIgnoresWindowsByDefaultAndSpaceSwitchesModes() async throws {
+        let window = WindowInfo(id: 9, frame: CGRect(x: 120, y: 110, width: 550, height: 350), title: "Docs", ownerName: "Safari", ownerPID: 1, layer: 0)
+        var result: OverlayResult?
+        let controller = OverlayController(snapshots: [makeSnapshot()], windows: [window], mode: .annotate, settings: makeSettings()) { result = $0 }
+        controller.prepareWindows()
+        let view = try #require(controller.view(for: 1))
+        // Area mode: hovering a window does not highlight it.
+        #expect(controller.hoveredWindow(at: CGPoint(x: 300, y: 300), on: controller.snapshots[0]) == nil)
+        // Space switches to window mode, where the window is detected and a click picks it.
+        let space = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: view.window!.windowNumber, context: nil, characters: " ",
+            charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!
+        controller.keyDown(space, in: view)
+        #expect(controller.mode == .pickWindow)
+        #expect(controller.hoveredWindow(at: CGPoint(x: 300, y: 300), on: controller.snapshots[0]) != nil)
+        drag(controller, view: view, from: CGPoint(x: 300, y: 300), to: CGPoint(x: 300, y: 300))
+        try await Task.sleep(for: .milliseconds(100))
+        guard case .window(let picked)? = result else {
+            Issue.record("expected a window result")
+            return
+        }
+        #expect(picked.id == 9)
     }
 
     @Test func pickRegionReturnsImmediately() async throws {

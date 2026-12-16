@@ -91,7 +91,7 @@ struct CapturePane: View {
                 }
             }
             Section(L("Selection")) {
-                Toggle(L("Snap to windows when clicking"), isOn: $settings.windowSnapping)
+                Toggle(L("Highlight windows while selecting an area"), isOn: $settings.highlightWindowsInAreaMode)
                 Toggle(L("Show magnifier"), isOn: $settings.showMagnifier)
                 Toggle(L("Show crosshair guides"), isOn: $settings.showCrosshairGuides)
                 LabeledContent(L("Dim outside the selection")) {
