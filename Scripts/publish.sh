@@ -25,7 +25,7 @@ log "Tagging v$VERSION"
 if ! git rev-parse "v$VERSION" >/dev/null 2>&1; then
   git tag -a "v$VERSION" -m "Screenshotter $VERSION"
 fi
-git push --quiet origin "v$VERSION" 2>/dev/null || true
+git ls-remote --exit-code --tags origin "v$VERSION" >/dev/null || git push --quiet origin "v$VERSION"
 
 log "Creating GitHub release"
 Scripts/changelog-section.sh "$VERSION" > "$WORK/notes.md"
