@@ -213,5 +213,13 @@ struct TextRecognizerTests {
         #expect(text.contains("42"))
         let automatic = try await TextRecognizer.recognizeText(in: image, languages: nil)
         #expect(automatic.contains("Screenshot"), "automatic language detection returned: \(automatic)")
+        // Repeated recognition in one process must keep working (some macOS releases break the accurate recognizer
+        // after its first use; the fast recognizer takes over).
+        for _ in 0..<3 {
+            let again = try await TextRecognizer.recognizeText(in: image)
+            #expect(again.contains("42"))
+        }
+        let fast = try await TextRecognizer.recognizeText(in: image, fast: true)
+        #expect(fast.contains("Screenshot"))
     }
 }

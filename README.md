@@ -20,6 +20,7 @@
 ## Install
 
 ```sh
+brew trust teamsnaptiva/tap        # Homebrew asks you to trust third-party taps once
 brew install --cask teamsnaptiva/tap/screenshotter
 ```
 

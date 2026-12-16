@@ -471,6 +471,16 @@
         }
       }
     },
+    "Recognizing text…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metin tanınıyor…"
+          }
+        }
+      }
+    },
     "Recovered unsaved screenshots": {
       "localizations": {
         "tr": {

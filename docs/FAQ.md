@@ -26,9 +26,11 @@ history (menu bar icon ▸ Capture History…) unless you turn history off.
 Scroll back up a little until the message disappears, then continue more slowly. Content that changes on its own
 (videos, animations) inside the selected area can also confuse stitching — select only the scrolling part.
 
-### Text recognition is slow the first time
+### Text recognition is slow the first time, or less accurate after that
 The first recognition loads Apple's on-device language models, which can take a while once. Later recognitions are
-instant.
+instant. On some macOS releases Apple's accurate recognizer only works once per app session; Screenshotter then
+switches to the fast recognizer automatically, which is instant but less accurate for accented characters. Quitting
+and reopening Screenshotter restores the accurate recognizer for the next recognition.
 
 ### Does Screenshotter upload anything?
 No. See [PRIVACY.md](../PRIVACY.md). The only network request is the optional update check.

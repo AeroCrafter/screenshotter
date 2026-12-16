@@ -5,6 +5,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+### Fixed
+- Copy Text no longer fails with `CRImageReaderError` on macOS releases whose accurate text recognizer stops working after its first use; recognition falls back to the fast recognizer automatically.
+- A "Recognizing text…" notice is shown while text recognition runs.
+
+### Changed
+- History search indexing uses the fast recognizer, keeping the Neural Engine free for interactive recognition.
+
 ## [1.0.0] - 2026-12-16
 
 ### Added
@@ -23,5 +32,6 @@ All notable changes to this project are documented here. The format follows
 - English and Turkish localization, VoiceOver labels and keyboard control.
 - Sparkle updates, notarized DMG and Homebrew cask.
 
-[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/teamsnaptiva/screenshotter/releases/tag/v1.0.0

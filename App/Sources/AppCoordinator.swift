@@ -547,7 +547,8 @@ final class AppCoordinator {
         let box = ImageBox(flattened)
         let languages = settings.ocrLanguages
         Task(priority: .utility) { [weak self] in
-            guard let text = try? await TextRecognizer.recognizeText(in: box.image, languages: languages), !text.isEmpty else { return }
+            // Indexing uses the fast recognizer: it is good enough for search and keeps the Neural Engine free.
+            guard let text = try? await TextRecognizer.recognizeText(in: box.image, languages: languages, fast: true), !text.isEmpty else { return }
             self?.history.setRecognizedText(text, for: item.id)
         }
     }
@@ -600,6 +601,7 @@ final class AppCoordinator {
     func recognizeText(in image: CGImage) {
         let languages = settings.ocrLanguages
         let box = ImageBox(image)
+        ToastPresenter.shared.show(String(localized: "Recognizing text…"), symbol: "text.viewfinder", duration: 30)
         Task {
             do {
                 async let text = TextRecognizer.recognizeText(in: box.image, languages: languages)
