@@ -7,12 +7,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.0.1] - 2026-12-16
 
+### Added
+- WebP (lossy, or lossless at 100 % quality) and AVIF output formats.
+- Project website at https://teamsnaptiva.github.io/screenshotter/.
+
 ### Fixed
+- The editor inspector no longer grows wider than its panel and covers the zoom controls.
 - Copy Text no longer fails with `CRImageReaderError` on macOS releases whose accurate text recognizer stops working after its first use; recognition falls back to the fast recognizer automatically.
 - A "Recognizing text…" notice is shown while text recognition runs.
 
 ### Changed
+- Text recognition waits at most four seconds for the accurate recognizer before using the fast one.
 - History search indexing uses the fast recognizer, keeping the Neural Engine free for interactive recognition.
+- The editor shows the compact style bar only when the inspector is hidden, so style controls are not duplicated.
 
 ## [1.0.0] - 2026-12-16
 

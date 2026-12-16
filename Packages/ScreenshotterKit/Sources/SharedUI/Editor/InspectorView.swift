@@ -8,6 +8,10 @@ struct InspectorView: View {
     let controller: EditorWindowController
     @Bindable var viewModel: EditorViewModel
 
+    /// Panel width minus padding; content is laid out to exactly this width so it never widens the panel.
+    static let width: CGFloat = 272
+    static let contentWidth: CGFloat = width - 28
+
     var body: some View {
         VStack(spacing: 0) {
             Picker("", selection: $viewModel.inspectorTab) {
@@ -21,9 +25,9 @@ struct InspectorView: View {
             Divider()
             switch viewModel.inspectorTab {
             case .style:
-                ScrollView { StyleInspector(model: viewModel.model).padding(14) }
+                ScrollView { StyleInspector(model: viewModel.model).frame(width: Self.contentWidth).padding(14) }
             case .beautify:
-                ScrollView { BeautifyInspector(model: viewModel.model).padding(14) }
+                ScrollView { BeautifyInspector(model: viewModel.model).frame(width: Self.contentWidth).padding(14) }
             case .layers:
                 LayersInspector(model: viewModel.model)
             }
@@ -116,10 +120,10 @@ private struct StyleInspector: View {
             if capabilities.contains(.textBackground) {
                 section(L("Text style")) {
                     Picker("", selection: Binding(get: { style.textBackground }, set: { value in model.updateStyle { $0.textBackground = value } })) {
-                        ForEach(TextBackgroundStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(TextBackgroundStyle.allCases, id: \.self) { Label($0.title, systemImage: $0.symbolName).tag($0) }
                     }
-                    .pickerStyle(.segmented)
                     .labelsHidden()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             if capabilities.contains(.stampSymbol) {

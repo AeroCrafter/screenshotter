@@ -49,7 +49,7 @@ screenshot app — then relaunch.
 - Crop, zoom, re-editable `.screenshotter` project files, autosave and crash recovery
 
 **Output**
-- Copy, save (PNG, JPEG, HEIC, TIFF, PDF), Save As, pin to screen, share, drag the floating thumbnail into any app
+- Copy, save (PNG, JPEG, HEIC, WebP, AVIF, TIFF, PDF), Save As, pin to screen, share, drag the floating thumbnail into any app
 - Filename templates (`{date}`, `{time}`, `{app}`, `{counter}`, `{width}`, `{height}`), optional 1× downscaling
 - Searchable local history (search the text inside your screenshots)
 

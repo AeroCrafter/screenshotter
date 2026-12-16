@@ -84,6 +84,7 @@
 				<string>public.tiff</string>
 				<string>com.compuserve.gif</string>
 				<string>org.webmproject.webp</string>
+				<string>public.avif</string>
 				<string>com.microsoft.bmp</string>
 			</array>
 		</dict>

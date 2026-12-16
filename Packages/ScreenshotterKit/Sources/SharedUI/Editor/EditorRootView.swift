@@ -22,7 +22,8 @@ struct EditorRootView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    if !model.displayedCapabilities.isEmpty {
+                    // The inspector already shows every style control; the compact style bar appears only when it is hidden.
+                    if !viewModel.showsInspector && !model.displayedCapabilities.isEmpty {
                         HStack {
                             StyleBarView(model: model)
                             Spacer(minLength: 0)
@@ -38,7 +39,7 @@ struct EditorRootView: View {
             if viewModel.showsInspector && !viewModel.isCropping {
                 Divider()
                 InspectorView(controller: controller, viewModel: viewModel)
-                    .frame(width: 272)
+                    .frame(width: InspectorView.width)
             }
         }
         .toolbar {

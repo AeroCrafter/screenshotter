@@ -218,6 +218,14 @@ struct OverlayInteractionTests {
         RunLoop.main.run(until: Date().addingTimeInterval(0.6))
         try writeUISnapshot(of: try #require(window.contentView), named: "editor")
 
+        // Style inspector for a selected text annotation must fit the panel width.
+        editor.viewModel.inspectorTab = .style
+        window.contentView?.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        try writeUISnapshot(of: try #require(window.contentView), named: "editor-style")
+        let contentWidth = try #require(window.contentView).bounds.width
+        #expect(contentWidth == 1180)
+
         // Cropping through the editor API.
         editor.beginCrop()
         #expect(editor.viewModel.isCropping)

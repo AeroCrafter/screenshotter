@@ -13,12 +13,16 @@ let package = Package(
         .library(name: "SharedUI", targets: ["SharedUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "3.1.0")
+        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "3.1.0"),
+        .package(url: "https://github.com/SDWebImage/libwebp-Xcode", from: "1.6.0"),
     ],
     targets: [
         .target(name: "AnnotationKit"),
         .target(name: "CaptureKit"),
-        .target(name: "ExportKit", dependencies: ["AnnotationKit"]),
+        .target(
+            name: "ExportKit",
+            dependencies: ["AnnotationKit", .product(name: "libwebp", package: "libwebp-Xcode")]
+        ),
         .target(
             name: "SettingsKit",
             dependencies: [
@@ -38,7 +42,7 @@ let package = Package(
             ],
             resources: [.process("Resources")]
         ),
-        .testTarget(name: "AnnotationKitTests", dependencies: ["AnnotationKit"]),
+        .testTarget(name: "AnnotationKitTests", dependencies: ["AnnotationKit"], exclude: ["__Snapshots__"]),
         .testTarget(name: "CaptureKitTests", dependencies: ["CaptureKit"]),
         .testTarget(name: "ExportKitTests", dependencies: ["ExportKit", "AnnotationKit"]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),

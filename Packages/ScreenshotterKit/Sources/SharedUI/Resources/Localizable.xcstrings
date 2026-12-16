@@ -301,6 +301,16 @@
         }
       }
     },
+    "AVIF — smallest modern format": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AVIF — en küçük modern biçim"
+          }
+        }
+      }
+    },
     "Back": {
       "localizations": {
         "tr": {
@@ -2667,6 +2677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vizör"
+          }
+        }
+      }
+    },
+    "WebP — small files for the web": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebP — web için küçük dosyalar"
           }
         }
       }

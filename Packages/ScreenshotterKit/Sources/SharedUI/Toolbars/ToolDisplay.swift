@@ -118,6 +118,8 @@ extension ImageFormat {
         case .heic: L("HEIC — smallest files")
         case .tiff: L("TIFF — uncompressed")
         case .pdf: L("PDF — document")
+        case .webp: L("WebP — small files for the web")
+        case .avif: L("AVIF — smallest modern format")
         }
     }
 }

@@ -46,7 +46,8 @@ else
   touch .nojekyll
 fi
 cp "$OLDPWD/dist/appcast.xml" appcast.xml
-git add appcast.xml .nojekyll 2>/dev/null || git add appcast.xml
+cp -R "$OLDPWD/site/." .
+git add -A
 git diff --cached --quiet || git commit --quiet -m "Appcast for $VERSION"
 git push --quiet origin gh-pages
 cd "$OLDPWD"

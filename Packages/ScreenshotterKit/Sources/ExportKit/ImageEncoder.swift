@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+import libwebp
 
 /// Output file formats.
 public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -10,6 +11,8 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
     case heic
     case tiff
     case pdf
+    case webp
+    case avif
 
     public var id: String { rawValue }
 
@@ -20,6 +23,8 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
         case .heic: "heic"
         case .tiff: "tiff"
         case .pdf: "pdf"
+        case .webp: "webp"
+        case .avif: "avif"
         }
     }
 
@@ -30,6 +35,8 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
         case .heic: .heic
         case .tiff: .tiff
         case .pdf: .pdf
+        case .webp: .webP
+        case .avif: UTType("public.avif") ?? .image
         }
     }
 
@@ -40,11 +47,13 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
         case .heic: "HEIC"
         case .tiff: "TIFF"
         case .pdf: "PDF"
+        case .webp: "WebP"
+        case .avif: "AVIF"
         }
     }
 
     /// Whether the format supports a lossy quality setting.
-    public var supportsQuality: Bool { self == .jpeg || self == .heic }
+    public var supportsQuality: Bool { self == .jpeg || self == .heic || self == .webp || self == .avif }
 
     /// Whether the format preserves transparency.
     public var supportsTransparency: Bool { self != .jpeg }
@@ -56,6 +65,8 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
         case "heic", "heif": self = .heic
         case "tif", "tiff": self = .tiff
         case "pdf": self = .pdf
+        case "webp": self = .webp
+        case "avif": self = .avif
         default: return nil
         }
     }
@@ -80,6 +91,9 @@ public enum ImageEncoder {
     public static func encode(_ image: CGImage, format: ImageFormat, pointScale: CGFloat, quality: Double = 0.9) throws -> Data {
         if format == .pdf {
             return try pdfData(image, pointScale: pointScale)
+        }
+        if format == .webp {
+            return try webpData(image, quality: quality)
         }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil) else {
@@ -168,6 +182,43 @@ public enum ImageEncoder {
         ctx.endPDFPage()
         ctx.closePDF()
         return data as Data
+    }
+
+    /// Encodes WebP with libwebp (ImageIO can only decode WebP). Quality 1.0 produces a lossless file.
+    private static func webpData(_ image: CGImage, quality: Double) throws -> Data {
+        let width = image.width, height = image.height
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard
+                let ctx = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: bytesPerRow,
+                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { throw ImageEncoderError.encodingFailed(.webp) }
+        // libwebp expects straight (non-premultiplied) alpha.
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let alpha = Int(pixels[index + 3])
+            guard alpha > 0, alpha < 255 else { continue }
+            for channel in 0..<3 {
+                pixels[index + channel] = UInt8(min(255, Int(pixels[index + channel]) * 255 / alpha))
+            }
+        }
+        var output: UnsafeMutablePointer<UInt8>?
+        let size = pixels.withUnsafeBufferPointer { buffer -> Int in
+            guard let base = buffer.baseAddress else { return 0 }
+            if quality >= 0.995 {
+                return WebPEncodeLosslessRGBA(base, Int32(width), Int32(height), Int32(bytesPerRow), &output)
+            }
+            return WebPEncodeRGBA(base, Int32(width), Int32(height), Int32(bytesPerRow), Float(min(1, max(0.05, quality)) * 100), &output)
+        }
+        guard size > 0, let output else { throw ImageEncoderError.encodingFailed(.webp) }
+        defer { WebPFree(output) }
+        return Data(bytes: output, count: size)
     }
 
     private static func flattenedOnWhite(_ image: CGImage) -> CGImage? {

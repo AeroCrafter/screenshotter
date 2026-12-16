@@ -4,12 +4,22 @@ import Vision
 
 /// On-device text and barcode recognition.
 ///
-/// The accurate recognizer is tried first. Some macOS releases fail every accurate request after the first one in a
-/// process with a Neural Engine error (`e5rtError`, surfaced as `CRImageReaderError`); those failures return
-/// immediately, so recognition then falls back to the fast recognizer instead of reporting an error. After such a
-/// failure the accurate recognizer is skipped for the rest of the session.
+/// The accurate recognizer is tried first, within a time budget. Some macOS releases fail every accurate request
+/// after the first one in a process with a Neural Engine error (`e5rtError`, surfaced as `CRImageReaderError`), or
+/// spend close to a minute compiling the model on first use. In both cases recognition falls back to the fast
+/// recognizer instead of making the user wait or showing an error, and the accurate recognizer is skipped for the rest
+/// of the session.
 public enum TextRecognizer {
     private static let accurateState = AccurateState()
+
+    /// How long interactive recognition waits for the accurate recognizer before using the fast one.
+    public static let accurateTimeBudget: Duration = .seconds(4)
+
+    private enum Outcome: Sendable {
+        case text(String)
+        case failed
+        case timedOut
+    }
 
     /// Recognizes text in `image`, returning lines in reading order.
     /// - Parameters:
@@ -18,21 +28,45 @@ public enum TextRecognizer {
     public static func recognizeText(in image: CGImage, languages: [String]? = nil, fast: Bool = false) async throws -> String {
         let box = ImageBox(image)
         let state = accurateState
-        return try await Task.detached(priority: fast ? .utility : .userInitiated) {
-            if !fast, state.isUsable {
-                do {
-                    return try recognizeInProcess(box.image, languages: languages, fast: false)
-                } catch {
-                    state.markUnusable()
-                    Log.general.error("Accurate text recognition failed, using the fast recognizer: \(error.localizedDescription, privacy: .public)")
+        if !fast, state.isUsable {
+            let holder = RequestHolder()
+            let outcome = await withTaskGroup(of: Outcome.self) { group -> Outcome in
+                group.addTask {
+                    await Task.detached(priority: .userInitiated) { () -> Outcome in
+                        do {
+                            return .text(try recognizeInProcess(box.image, languages: languages, fast: false, holder: holder))
+                        } catch {
+                            Log.general.error("Accurate text recognition failed: \(error.localizedDescription, privacy: .public)")
+                            return .failed
+                        }
+                    }.value
                 }
+                group.addTask {
+                    try? await Task.sleep(for: accurateTimeBudget)
+                    return .timedOut
+                }
+                let first = await group.next() ?? .failed
+                group.cancelAll()
+                return first
             }
-            return try recognizeInProcess(box.image, languages: languages, fast: true)
+            switch outcome {
+            case .text(let text):
+                return text
+            case .failed:
+                state.markUnusable()
+            case .timedOut:
+                holder.cancel()
+                state.markUnusable()
+                Log.general.notice("Accurate text recognition exceeded its time budget; using the fast recognizer")
+            }
+        }
+        return try await Task.detached(priority: fast ? .utility : .userInitiated) {
+            try recognizeInProcess(box.image, languages: languages, fast: true, holder: nil)
         }.value
     }
 
     /// Runs Vision text recognition in the current process.
-    static func recognizeInProcess(_ image: CGImage, languages: [String]?, fast: Bool) throws -> String {
+    static func recognizeInProcess(_ image: CGImage, languages: [String]?, fast: Bool, holder: RequestHolder?) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = fast ? .fast : .accurate
         request.usesLanguageCorrection = true
@@ -42,6 +76,7 @@ public enum TextRecognizer {
         } else {
             request.automaticallyDetectsLanguage = true
         }
+        holder?.set(request)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         try handler.perform([request])
         let observations = request.results ?? []
@@ -96,6 +131,27 @@ public enum TextRecognizer {
             lines
             .map { $0.sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ") }
             .joined(separator: "\n")
+    }
+}
+
+/// Lets a timed-out recognition cancel its in-flight Vision request.
+final class RequestHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var request: VNRequest?
+    private var cancelled = false
+
+    func set(_ request: VNRequest) {
+        lock.withLock {
+            self.request = request
+            if cancelled { request.cancel() }
+        }
+    }
+
+    func cancel() {
+        lock.withLock {
+            cancelled = true
+            request?.cancel()
+        }
     }
 }
 

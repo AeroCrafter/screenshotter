@@ -1,5 +1,5 @@
 {
-  "originHash" : "0d857ea26186f8d2000027156ddb7cc581b4e552b6acf5db7258f25c71275d8f",
+  "originHash" : "91aa8cf5b06d63d4bfa1966cbc8c83d91c8bc97a83c2915765da9cf3facd034c",
   "pins" : [
     {
       "identity" : "keyboardshortcuts",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "772133d9dbe800fdac0473226822994c5c162c58",
         "version" : "3.1.0"
+      }
+    },
+    {
+      "identity" : "libwebp-xcode",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/libwebp-Xcode",
+      "state" : {
+        "revision" : "2b5256c29ff4e20f2a0d5ee863b62b1a22144434",
+        "version" : "1.6.0"
       }
     }
   ],

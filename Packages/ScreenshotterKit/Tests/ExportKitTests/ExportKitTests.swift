@@ -69,17 +69,32 @@ struct ImageEncoderTests {
     @Test(arguments: ImageFormat.allCases)
     func encodesEveryFormat(format: ImageFormat) throws {
         let data = try ImageEncoder.encode(makeImage(), format: format, pointScale: 2, quality: 0.8)
-        #expect(data.count > 100)
+        // A flat 64×48 image compresses to only a few dozen bytes in WebP.
+        #expect(data.count > (format == .webp ? 20 : 100))
         if format != .pdf {
             let loaded = try #require(ImageEncoder.load(data: data))
             #expect(loaded.image.width == 64)
             #expect(loaded.image.height == 48)
-            #expect(loaded.scale == 2, "DPI metadata should round-trip for \(format)")
+            // WebP has no resolution metadata, so it always opens at 1×.
+            #expect(loaded.scale == (format == .webp ? 1 : 2), "DPI metadata should round-trip for \(format)")
         } else {
             let document = try #require(CGPDFDocument(CGDataProvider(data: data as CFData)!))
             let box = try #require(document.page(at: 1)?.getBoxRect(.mediaBox))
             #expect(box.size == CGSize(width: 32, height: 24))
         }
+    }
+
+    @Test func webpKeepsTransparencyAndDetail() throws {
+        let ctx = CGContext(
+            data: nil, width: 120, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 0.5))
+        ctx.fill(CGRect(x: 0, y: 0, width: 60, height: 80))
+        let lossless = try ImageEncoder.encode(ctx.makeImage()!, format: .webp, pointScale: 1, quality: 1)
+        let image = try #require(ImageEncoder.load(data: lossless)?.image)
+        #expect(image.width == 120 && image.height == 80)
+        #expect(image.alphaInfo != .none && image.alphaInfo != .noneSkipLast)
     }
 
     @Test func fileExtensionMapping() {
