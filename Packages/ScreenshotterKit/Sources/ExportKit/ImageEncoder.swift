@@ -150,7 +150,7 @@ public enum ImageEncoder {
         guard let image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary) else { return nil }
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let dpi = (properties?[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue ?? 72
-        let scale = max(1, min(4, (dpi / 72).rounded()))
+        let scale = CGFloat(max(1, min(4, (dpi / 72).rounded())))
         return (image, scale)
     }
 
