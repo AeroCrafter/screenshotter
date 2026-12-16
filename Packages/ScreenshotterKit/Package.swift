@@ -46,6 +46,7 @@ let package = Package(
         .testTarget(name: "CaptureKitTests", dependencies: ["CaptureKit"]),
         .testTarget(name: "ExportKitTests", dependencies: ["ExportKit", "AnnotationKit"]),
         .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),
-        .testTarget(name: "SharedUITests", dependencies: ["SharedUI", "AnnotationKit", "CaptureKit", "SettingsKit"]),
+        .testTarget(
+            name: "SharedUITests", dependencies: ["SharedUI", "AnnotationKit", "CaptureKit", "SettingsKit", "ExportKit"], exclude: ["marketing-wallpaper.png"]),
     ]
 )
