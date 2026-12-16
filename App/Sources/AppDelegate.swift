@@ -1,4 +1,5 @@
 import AppKit
+import ExportKit
 import SettingsKit
 import SharedUI
 
@@ -9,6 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingURLs: [URL] = []
 
     static func main() {
+        // Text recognition worker: runs without any UI and exits (see TextRecognizer).
+        if CommandLine.arguments.contains(TextRecognizer.workerFlag) {
+            exit(TextRecognizer.runWorkerMain(arguments: CommandLine.arguments))
+        }
+        TextRecognizer.workerExecutable = Bundle.main.executableURL
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

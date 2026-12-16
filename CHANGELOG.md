@@ -17,7 +17,7 @@ All notable changes to this project are documented here. The format follows
 - A "Recognizing text…" notice is shown while text recognition runs.
 
 ### Changed
-- Text recognition waits at most four seconds for the accurate recognizer before using the fast one.
+- The accurate text recognizer runs in a short-lived helper process with a four-second budget; if macOS is slow or fails, the fast recognizer answers immediately and the app never stalls.
 - History search indexing uses the fast recognizer, keeping the Neural Engine free for interactive recognition.
 - The editor shows the compact style bar only when the inspector is hidden, so style controls are not duplicated.
 

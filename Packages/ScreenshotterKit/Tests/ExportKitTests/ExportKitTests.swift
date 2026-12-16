@@ -209,6 +209,14 @@ struct TextRecognizerTests {
         #expect(TextRecognizer.assemble(fragments) == "Hello world\nSecond line")
     }
 
+    @Test func workerTimeoutIsEnforced() {
+        // A worker that never answers is terminated after the budget instead of blocking recognition.
+        let start = Date()
+        let result = TextRecognizer.runWorker(URL(fileURLWithPath: "/bin/sleep"), arguments: ["30"], image: makeImage(), timeout: 1)
+        #expect(result == nil)
+        #expect(Date().timeIntervalSince(start) < 5)
+    }
+
     @Test func recognizesRenderedText() async throws {
         let width = 600, height = 160
         let ctx = CGContext(
