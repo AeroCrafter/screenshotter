@@ -140,12 +140,26 @@ private struct ShareAnchor: NSViewRepresentable {
 private struct CropBar: View {
     let controller: EditorWindowController
 
+    private struct AspectPreset {
+        let title: String
+        let ratio: CGFloat
+    }
+
+    private static let aspectPresets: [AspectPreset] = [
+        AspectPreset(title: "1:1", ratio: 1),
+        AspectPreset(title: "4:3", ratio: 4.0 / 3.0),
+        AspectPreset(title: "16:9", ratio: 16.0 / 9.0),
+        AspectPreset(title: "3:4", ratio: 3.0 / 4.0),
+        AspectPreset(title: "9:16", ratio: 9.0 / 16.0),
+    ]
+
     var body: some View {
         HStack(spacing: 10) {
             Label(L("Crop"), systemImage: "crop").font(.system(size: 13, weight: .semibold))
             Divider().frame(height: 18)
             Text(L("Aspect:")).foregroundStyle(.secondary)
-            ForEach([("1:1", CGFloat(1)), ("4:3", 4.0 / 3.0), ("16:9", 16.0 / 9.0), ("3:4", 3.0 / 4.0), ("9:16", 9.0 / 16.0)], id: \.0) { title, ratio in
+            ForEach(Self.aspectPresets, id: \.title) { preset in
+                let (title, ratio) = (preset.title, preset.ratio)
                 Button(title) { controller.setCropAspect(ratio) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)

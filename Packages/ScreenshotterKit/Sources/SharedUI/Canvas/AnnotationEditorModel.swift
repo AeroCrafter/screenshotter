@@ -134,7 +134,10 @@ public final class AnnotationEditorModel {
         let regular = visible.filter { !$0.shape.isRedaction && $0.kind != .spotlight }
         let spotlights = visible.filter { $0.kind == .spotlight }
         let redactions = visible.filter { $0.shape.isRedaction }
-        return regular.reversed() + spotlights.reversed() + redactions.reversed()
+        var ordered: [Annotation] = Array(regular.reversed())
+        ordered.append(contentsOf: spotlights.reversed())
+        ordered.append(contentsOf: redactions.reversed())
+        return ordered
     }
 
     public func hitTest(_ point: CGPoint, tolerance: CGFloat) -> Annotation? {
