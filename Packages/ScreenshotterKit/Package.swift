@@ -1,0 +1,47 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "ScreenshotterKit",
+    defaultLocalization: "en",
+    platforms: [.macOS(.v14)],
+    products: [
+        .library(name: "AnnotationKit", targets: ["AnnotationKit"]),
+        .library(name: "CaptureKit", targets: ["CaptureKit"]),
+        .library(name: "ExportKit", targets: ["ExportKit"]),
+        .library(name: "SettingsKit", targets: ["SettingsKit"]),
+        .library(name: "SharedUI", targets: ["SharedUI"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "3.1.0")
+    ],
+    targets: [
+        .target(name: "AnnotationKit"),
+        .target(name: "CaptureKit"),
+        .target(name: "ExportKit", dependencies: ["AnnotationKit"]),
+        .target(
+            name: "SettingsKit",
+            dependencies: [
+                "AnnotationKit",
+                "ExportKit",
+                .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
+            ]
+        ),
+        .target(
+            name: "SharedUI",
+            dependencies: [
+                "AnnotationKit",
+                "CaptureKit",
+                "ExportKit",
+                "SettingsKit",
+                .product(name: "KeyboardShortcuts", package: "KeyboardShortcuts"),
+            ],
+            resources: [.process("Resources")]
+        ),
+        .testTarget(name: "AnnotationKitTests", dependencies: ["AnnotationKit"]),
+        .testTarget(name: "CaptureKitTests", dependencies: ["CaptureKit"]),
+        .testTarget(name: "ExportKitTests", dependencies: ["ExportKit", "AnnotationKit"]),
+        .testTarget(name: "SettingsKitTests", dependencies: ["SettingsKit"]),
+        .testTarget(name: "SharedUITests", dependencies: ["SharedUI", "AnnotationKit", "CaptureKit", "SettingsKit"]),
+    ]
+)

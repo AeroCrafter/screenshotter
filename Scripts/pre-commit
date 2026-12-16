@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Rejects commits whose staged Swift files are not formatted. Fix with `make format`.
+set -euo pipefail
+FILES=$(git diff --cached --name-only --diff-filter=ACM -- '*.swift')
+[[ -z "$FILES" ]] && exit 0
+# shellcheck disable=SC2086
+if ! swift format lint --strict $FILES; then
+  echo ""
+  echo "Formatting issues found. Run 'make format' and stage the changes."
+  exit 1
+fi

@@ -1,0 +1,193 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+/// Output file formats.
+public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
+    case png
+    case jpeg
+    case heic
+    case tiff
+    case pdf
+
+    public var id: String { rawValue }
+
+    public var fileExtension: String {
+        switch self {
+        case .png: "png"
+        case .jpeg: "jpg"
+        case .heic: "heic"
+        case .tiff: "tiff"
+        case .pdf: "pdf"
+        }
+    }
+
+    public var utType: UTType {
+        switch self {
+        case .png: .png
+        case .jpeg: .jpeg
+        case .heic: .heic
+        case .tiff: .tiff
+        case .pdf: .pdf
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .png: "PNG"
+        case .jpeg: "JPEG"
+        case .heic: "HEIC"
+        case .tiff: "TIFF"
+        case .pdf: "PDF"
+        }
+    }
+
+    /// Whether the format supports a lossy quality setting.
+    public var supportsQuality: Bool { self == .jpeg || self == .heic }
+
+    /// Whether the format preserves transparency.
+    public var supportsTransparency: Bool { self != .jpeg }
+
+    public init?(fileExtension: String) {
+        switch fileExtension.lowercased() {
+        case "png": self = .png
+        case "jpg", "jpeg": self = .jpeg
+        case "heic", "heif": self = .heic
+        case "tif", "tiff": self = .tiff
+        case "pdf": self = .pdf
+        default: return nil
+        }
+    }
+}
+
+public enum ImageEncoderError: LocalizedError {
+    case encodingFailed(ImageFormat)
+
+    public var errorDescription: String? {
+        switch self {
+        case .encodingFailed(let format): "Could not encode the image as \(format.displayName)."
+        }
+    }
+}
+
+/// Encodes images to files or data.
+public enum ImageEncoder {
+    /// Encodes `image`.
+    /// - Parameters:
+    ///   - pointScale: pixels per point; stored as DPI so the image opens at its natural size.
+    ///   - quality: 0…1 for lossy formats.
+    public static func encode(_ image: CGImage, format: ImageFormat, pointScale: CGFloat, quality: Double = 0.9) throws -> Data {
+        if format == .pdf {
+            return try pdfData(image, pointScale: pointScale)
+        }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil) else {
+            throw ImageEncoderError.encodingFailed(format)
+        }
+        let dpi = 72 * max(pointScale, 0.01)
+        var properties: [CFString: Any] = [
+            kCGImagePropertyDPIWidth: dpi,
+            kCGImagePropertyDPIHeight: dpi,
+        ]
+        if format.supportsQuality {
+            properties[kCGImageDestinationLossyCompressionQuality] = min(1, max(0.05, quality))
+        }
+        let source = format.supportsTransparency ? image : (flattenedOnWhite(image) ?? image)
+        CGImageDestinationAddImage(destination, source, properties as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { throw ImageEncoderError.encodingFailed(format) }
+        return data as Data
+    }
+
+    /// Writes `image` to `url` atomically.
+    public static func write(_ image: CGImage, to url: URL, format: ImageFormat, pointScale: CGFloat, quality: Double = 0.9) throws {
+        let data = try encode(image, format: format, pointScale: pointScale, quality: quality)
+        try data.write(to: url, options: .atomic)
+    }
+
+    /// Resamples `image` by `factor` (e.g. 0.5 to save a Retina capture at 1×).
+    public static func resample(_ image: CGImage, factor: CGFloat) -> CGImage? {
+        guard factor > 0, factor != 1 else { return image }
+        let width = max(1, Int((CGFloat(image.width) * factor).rounded()))
+        let height = max(1, Int((CGFloat(image.height) * factor).rounded()))
+        let space = image.colorSpace.flatMap { $0.supportsOutput ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        guard
+            let ctx = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            )
+        else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return ctx.makeImage()
+    }
+
+    /// Creates a downscaled thumbnail whose longest side is at most `maxPixelSize`.
+    public static func thumbnail(of image: CGImage, maxPixelSize: CGFloat) -> CGImage? {
+        let longest = CGFloat(max(image.width, image.height))
+        guard longest > maxPixelSize else { return image }
+        return resample(image, factor: maxPixelSize / longest)
+    }
+
+    /// Loads an image file, returning the image and its point scale derived from DPI metadata.
+    public static func load(contentsOf url: URL) -> (image: CGImage, scale: CGFloat)? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return load(source: source)
+    }
+
+    public static func load(data: Data) -> (image: CGImage, scale: CGFloat)? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return load(source: source)
+    }
+
+    private static func load(source: CGImageSource) -> (image: CGImage, scale: CGFloat)? {
+        let options: [CFString: Any] = [kCGImageSourceShouldCache: true]
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let dpi = (properties?[kCGImagePropertyDPIWidth] as? NSNumber)?.doubleValue ?? 72
+        let scale = max(1, min(4, (dpi / 72).rounded()))
+        return (image, scale)
+    }
+
+    private static func pdfData(_ image: CGImage, pointScale: CGFloat) throws -> Data {
+        let data = NSMutableData()
+        var box = CGRect(x: 0, y: 0, width: CGFloat(image.width) / pointScale, height: CGFloat(image.height) / pointScale)
+        guard let consumer = CGDataConsumer(data: data as CFMutableData),
+            let ctx = CGContext(consumer: consumer, mediaBox: &box, nil)
+        else {
+            throw ImageEncoderError.encodingFailed(.pdf)
+        }
+        ctx.beginPDFPage(nil)
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: box)
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return data as Data
+    }
+
+    private static func flattenedOnWhite(_ image: CGImage) -> CGImage? {
+        guard image.alphaInfo != .none, image.alphaInfo != .noneSkipFirst, image.alphaInfo != .noneSkipLast else { return image }
+        let space = image.colorSpace.flatMap { $0.supportsOutput ? $0 : nil } ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        guard
+            let ctx = CGContext(
+                data: nil,
+                width: image.width,
+                height: image.height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+            )
+        else { return nil }
+        let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+        ctx.fill(rect)
+        ctx.draw(image, in: rect)
+        return ctx.makeImage()
+    }
+}

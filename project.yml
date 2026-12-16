@@ -1,0 +1,65 @@
+name: Screenshotter
+options:
+  bundleIdPrefix: dev.screenshotter
+  deploymentTarget:
+    macOS: "14.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  ScreenshotterKit:
+    path: Packages/ScreenshotterKit
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    from: 3.1.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.11.0
+targets:
+  Screenshotter:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+    settings:
+      base:
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Screenshotter.entitlements
+        PRODUCT_NAME: Screenshotter
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        DEAD_CODE_STRIPPING: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
+    dependencies:
+      - package: ScreenshotterKit
+        product: AnnotationKit
+      - package: ScreenshotterKit
+        product: CaptureKit
+      - package: ScreenshotterKit
+        product: ExportKit
+      - package: ScreenshotterKit
+        product: SettingsKit
+      - package: ScreenshotterKit
+        product: SharedUI
+      - package: KeyboardShortcuts
+      - package: Sparkle
+schemes:
+  Screenshotter:
+    build:
+      targets:
+        Screenshotter: all
+    run:
+      config: Debug
+    archive:
+      config: Release

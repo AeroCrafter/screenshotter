@@ -1,0 +1,9 @@
+#include "Base.xcconfig"
+#include? "Local.xcconfig"
+#include? "Release.local.xcconfig"
+
+// Developer ID builds for distribution override these from CI (see Scripts/release.sh).
+OTHER_CODE_SIGN_FLAGS = --timestamp
+SWIFT_OPTIMIZATION_LEVEL = -O
+SWIFT_COMPILATION_MODE = wholemodule
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym

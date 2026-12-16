@@ -1,0 +1,24 @@
+# Xcode / generated
+*.xcodeproj
+*.xcworkspace
+!Packages/**/*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcresult
+
+# Local configuration
+Config/Local.xcconfig
+
+# Release artifacts
+dist/
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+
+# Internal planning notes (kept local)
+tasks.md

@@ -1,0 +1,15 @@
+// Shared build settings. Do not put secrets here.
+PRODUCT_BUNDLE_IDENTIFIER = dev.screenshotter.Screenshotter
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+MACOSX_DEPLOYMENT_TARGET = 14.0
+
+// Signing: ad-hoc by default so anyone can build. `make bootstrap` writes Config/Local.xcconfig with your own
+// development identity, which keeps macOS privacy permissions stable between builds.
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+// Sparkle updates are disabled unless a release configuration provides both values.
+SPARKLE_FEED_URL =
+SPARKLE_PUBLIC_KEY =

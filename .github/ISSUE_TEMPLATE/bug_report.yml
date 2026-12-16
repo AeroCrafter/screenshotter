@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press ⌘⇧2
+        2. Select an area on the external display
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Screenshotter version
+      description: Menu bar icon ▸ About Screenshotter
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: input
+    id: displays
+    attributes:
+      label: Displays
+      description: e.g. built-in Retina + 4K external at 150 %
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, recordings or logs
+      description: Logs can be collected with `log show --last 10m --predicate 'subsystem == "dev.screenshotter.Screenshotter"'`
