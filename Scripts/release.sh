@@ -61,6 +61,20 @@ xcodebuild -project Screenshotter.xcodeproj -scheme Screenshotter -configuration
 
 cp -R "$ARCHIVE/Products/Applications/Screenshotter.app" "$APP"
 
+# Sparkle's helper tools keep their upstream signature when Xcode embeds the framework. Notarization requires every
+# executable to carry our Developer ID signature with a secure timestamp, so re-sign inside-out.
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+  log "Re-signing embedded Sparkle components"
+  SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+  sign() { codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp "$@"; }
+  sign "$SPARKLE/XPCServices/Installer.xpc"
+  sign --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
+  sign "$SPARKLE/Autoupdate"
+  sign "$SPARKLE/Updater.app"
+  sign "$APP/Contents/Frameworks/Sparkle.framework"
+  sign --entitlements App/Screenshotter.entitlements "$APP"
+fi
+
 log "Verifying signature"
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Authority|TeamIdentifier|flags" || true
