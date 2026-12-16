@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+
+### Fixed
+- Window capture and window snapping no longer pick the Dock's invisible full-screen window instead of the window under the pointer.
+- Removed layout constraint warnings from the overlay labels.
+
 ## [1.0.1] - 2026-12-16
 
 ### Added
@@ -39,6 +45,7 @@ All notable changes to this project are documented here. The format follows
 - English and Turkish localization, VoiceOver labels and keyboard control.
 - Sparkle updates, notarized DMG and Homebrew cask.
 
-[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/teamsnaptiva/screenshotter/releases/tag/v1.0.0

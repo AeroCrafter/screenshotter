@@ -550,9 +550,12 @@ final class PillLabel: NSView {
         field.lineBreakMode = .byTruncatingTail
         field.translatesAutoresizingMaskIntoConstraints = false
         addSubview(field)
+        // The trailing edge yields while the label still has a zero frame, avoiding unsatisfiable constraints.
+        let trailing = field.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8)
+        trailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
             field.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            field.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            trailing,
             field.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }

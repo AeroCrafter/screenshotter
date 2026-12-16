@@ -66,6 +66,17 @@ struct WindowListTests {
         #expect(WindowList.parse(entry(id: 4, layer: 1000), primaryScreenHeight: 1117, excludedPID: nil) == nil)
     }
 
+    @Test func ignoresDockAndFullScreenOverlays() {
+        let screen = CGRect(x: 0, y: 0, width: 1728, height: 1117)
+        let dock = entry(id: 5, layer: 20, owner: "Dock", bounds: screen)
+        #expect(WindowList.parse(dock, primaryScreenHeight: 1117, excludedPID: nil, screenFrames: [screen]) == nil)
+        let overlay = entry(id: 6, layer: 25, owner: "SomeHUD", bounds: screen)
+        #expect(WindowList.parse(overlay, primaryScreenHeight: 1117, excludedPID: nil, screenFrames: [screen]) == nil)
+        // A normal full-screen app window is still a valid target.
+        let fullScreenApp = entry(id: 7, layer: 0, owner: "Safari", bounds: screen)
+        #expect(WindowList.parse(fullScreenApp, primaryScreenHeight: 1117, excludedPID: nil, screenFrames: [screen]) != nil)
+    }
+
     @Test func frontMostWindowWins() {
         let front = WindowInfo(id: 1, frame: CGRect(x: 0, y: 0, width: 100, height: 100), title: "", ownerName: "A", ownerPID: 1, layer: 0)
         let back = WindowInfo(id: 2, frame: CGRect(x: 0, y: 0, width: 500, height: 500), title: "", ownerName: "B", ownerPID: 2, layer: 0)

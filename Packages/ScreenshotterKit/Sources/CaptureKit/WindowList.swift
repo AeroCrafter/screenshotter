@@ -44,13 +44,17 @@ public enum WindowList {
             return []
         }
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        let screenFrames = NSScreen.screens.map(\.frame)
         return raw.compactMap { entry in
-            parse(entry, primaryScreenHeight: primaryHeight, excludedPID: excludedPID)
+            parse(entry, primaryScreenHeight: primaryHeight, excludedPID: excludedPID, screenFrames: screenFrames)
         }
     }
 
+    /// System processes whose windows are backgrounds or invisible overlays rather than capturable windows.
+    static let ignoredOwners: Set<String> = ["Window Server", "Dock", "WindowManager", "Wallpaper"]
+
     /// Parses one window-server dictionary. Exposed for testing.
-    static func parse(_ entry: [String: Any], primaryScreenHeight: CGFloat, excludedPID: pid_t?) -> WindowInfo? {
+    static func parse(_ entry: [String: Any], primaryScreenHeight: CGFloat, excludedPID: pid_t?, screenFrames: [CGRect] = []) -> WindowInfo? {
         guard let number = entry[kCGWindowNumber as String] as? NSNumber,
             let layer = (entry[kCGWindowLayer as String] as? NSNumber)?.intValue,
             let pid = (entry[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
@@ -62,17 +66,23 @@ public enum WindowList {
         let alpha = (entry[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
         guard alpha > 0.01, bounds.width >= 24, bounds.height >= 24 else { return nil }
         let owner = entry[kCGWindowOwnerName as String] as? String ?? ""
-        // The menu bar and Dock backgrounds are owned by these processes and are not meaningful snap targets.
-        if owner == "Window Server" || (owner == "Dock" && layer != Int(CGWindowLevelForKey(.dockWindow))) { return nil }
+        // The Dock, Stage Manager and the window server own transparent full-screen windows that sit in front of
+        // everything; snapping to them would hide every real window.
+        if ignoredOwners.contains(owner) { return nil }
+        let frame = ScreenGeometry.appKitRect(fromCG: bounds, primaryScreenHeight: primaryScreenHeight)
+        // Any other non-normal window that covers a whole display is an overlay (notification layers, HUD hosts).
+        if layer != Int(CGWindowLevelForKey(.normalWindow)), screenFrames.contains(where: { Self.covers(frame, $0) }) {
+            return nil
+        }
         let title = entry[kCGWindowName as String] as? String ?? ""
-        return WindowInfo(
-            id: CGWindowID(number.uint32Value),
-            frame: ScreenGeometry.appKitRect(fromCG: bounds, primaryScreenHeight: primaryScreenHeight),
-            title: title,
-            ownerName: owner,
-            ownerPID: pid,
-            layer: layer
-        )
+        return WindowInfo(id: CGWindowID(number.uint32Value), frame: frame, title: title, ownerName: owner, ownerPID: pid, layer: layer)
+    }
+
+    /// Whether `frame` covers at least 95 % of `screen`.
+    static func covers(_ frame: CGRect, _ screen: CGRect) -> Bool {
+        let overlap = frame.intersection(screen)
+        guard !overlap.isNull, screen.width > 0, screen.height > 0 else { return false }
+        return overlap.width * overlap.height >= screen.width * screen.height * 0.95
     }
 
     /// The front-most window containing `point` (AppKit global).

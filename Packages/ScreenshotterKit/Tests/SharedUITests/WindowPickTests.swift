@@ -1,0 +1,45 @@
+import AnnotationKit
+import AppKit
+import SettingsKit
+import Testing
+
+@testable import CaptureKit
+@testable import SharedUI
+
+@MainActor
+@Suite("Window picking", .serialized)
+struct WindowPickTests {
+    @Test func pickWindowDetectsRealWindowsAndFinishes() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let windows = WindowList.onScreenWindows(excludingPID: nil)
+        let target = try #require(windows.first { $0.layer == 0 && screen.frame.contains($0.frame.center) })
+        let size = screen.frame.size
+        let ctx = CGContext(
+            data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue)!
+        let snapshot = DisplaySnapshot(displayID: screen.displayID, frame: screen.frame, scale: 1, image: ctx.makeImage()!)
+        let defaults = UserDefaults(suiteName: "WindowPick-\(UUID())")!
+        var result: OverlayResult?
+        let controller = OverlayController(snapshots: [snapshot], windows: windows, mode: .pickWindow, settings: AppSettings(defaults: defaults)) {
+            result = $0
+        }
+        controller.prepareWindows()
+        let view = try #require(controller.view(for: screen.displayID))
+        let local = ScreenGeometry.localPoint(fromAppKit: target.frame.center, screenFrame: screen.frame)
+        #expect(controller.hoveredWindow(at: local, on: snapshot) != nil, "hover should find \(target.ownerName)")
+        let down = NSEvent.mouseEvent(
+            with: .leftMouseDown, location: view.convert(local, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: view.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        let up = NSEvent.mouseEvent(
+            with: .leftMouseUp, location: view.convert(local, to: nil), modifierFlags: [], timestamp: 0,
+            windowNumber: view.window!.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        controller.mouseDown(down, at: local, in: view)
+        controller.mouseUp(up, at: local, in: view)
+        guard case .window(let picked)? = result else {
+            Issue.record("click did not pick a window: \(String(describing: result))")
+            return
+        }
+        #expect(picked.id == target.id, "picked \(picked.ownerName) instead of \(target.ownerName)")
+        #expect(!WindowList.ignoredOwners.contains(picked.ownerName))
+    }
+}
