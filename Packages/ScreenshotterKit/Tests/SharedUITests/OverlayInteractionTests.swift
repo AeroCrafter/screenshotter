@@ -167,7 +167,8 @@ struct OverlayInteractionTests {
         controller.keyDown(space, in: view)
         #expect(controller.mode == .pickWindow)
         #expect(controller.hoveredWindow(at: CGPoint(x: 300, y: 300), on: controller.snapshots[0]) != nil)
-        drag(controller, view: view, from: CGPoint(x: 300, y: 300), to: CGPoint(x: 300, y: 300))
+        // A click that moves a few points (common on trackpads) still picks the window.
+        drag(controller, view: view, from: CGPoint(x: 300, y: 300), to: CGPoint(x: 309, y: 305))
         try await Task.sleep(for: .milliseconds(100))
         guard case .window(let picked)? = result else {
             Issue.record("expected a window result")

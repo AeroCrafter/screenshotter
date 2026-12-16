@@ -66,6 +66,7 @@ public final class OverlayController {
     private(set) var windowSnappingActive: Bool
     private var spaceHeld = false
     private var lastDragPoint: CGPoint?
+    private var pendingWindowPick: WindowInfo?
     private var finished = false
     private var previousApplication: NSRunningApplication?
     private var localMonitor: Any?
@@ -168,6 +169,10 @@ public final class OverlayController {
     func mouseDown(_ event: NSEvent, at point: CGPoint, in view: OverlayView) {
         let displayID = view.snapshot.displayID
         switch phase {
+        case .hovering where mode == .pickWindow:
+            // Pick the window under the pointer at mouse-down; a slight movement while clicking must not cancel it.
+            pendingWindowPick = hoveredWindow(at: point, on: view.snapshot)?.info
+            if pendingWindowPick == nil { view.flashMessage(L("No window under the pointer")) }
         case .hovering:
             activeDisplayID = displayID
             phase = .selecting(start: point)
@@ -261,6 +266,13 @@ public final class OverlayController {
     }
 
     func mouseUp(_ event: NSEvent, at point: CGPoint, in view: OverlayView) {
+        if mode == .pickWindow, phase == .hovering {
+            if let window = pendingWindowPick {
+                pendingWindowPick = nil
+                finish(.window(window))
+            }
+            return
+        }
         switch phase {
         case .selecting:
             guard view.snapshot.displayID == activeDisplayID else { return }

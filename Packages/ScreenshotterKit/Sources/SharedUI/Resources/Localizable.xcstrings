@@ -1551,6 +1551,16 @@
         }
       }
     },
+    "No window under the pointer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İmlecin altında pencere yok"
+          }
+        }
+      }
+    },
     "Opacity": {
       "localizations": {
         "tr": {
