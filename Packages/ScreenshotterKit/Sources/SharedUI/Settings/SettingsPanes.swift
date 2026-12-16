@@ -217,7 +217,7 @@ struct OutputPane: View {
                     }
                 }
                 Picker(L("Format"), selection: $settings.saveFormat) {
-                    ForEach(ImageFormat.allCases) { Text($0.localizedDescription).tag($0) }
+                    ForEach(ImageFormat.encodableCases) { Text($0.localizedDescription).tag($0) }
                 }
                 if settings.saveFormat.supportsQuality {
                     LabeledContent(L("Quality")) {

@@ -447,14 +447,15 @@ private final class FormatAccessory: NSObject {
     private(set) var format: ImageFormat
     var onChange: ((ImageFormat) -> Void)?
 
-    init(initial: ImageFormat) {
+    init(initial requested: ImageFormat) {
+        let initial = requested.encodableOrPNG
         format = initial
         popup = NSPopUpButton(frame: .zero, pullsDown: false)
-        for format in ImageFormat.allCases {
+        for format in ImageFormat.encodableCases {
             popup.addItem(withTitle: format.displayName)
             popup.lastItem?.representedObject = format.rawValue
         }
-        popup.selectItem(at: ImageFormat.allCases.firstIndex(of: initial) ?? 0)
+        popup.selectItem(at: ImageFormat.encodableCases.firstIndex(of: initial) ?? 0)
         let label = NSTextField(labelWithString: L("Format:"))
         let stack = NSStackView(views: [label, popup])
         stack.orientation = .horizontal

@@ -52,6 +52,23 @@ public enum ImageFormat: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
+    /// Whether this Mac can write the format. WebP and PDF are encoded by the app itself; the others depend on
+    /// ImageIO (AVIF, for example, cannot be written on every Mac).
+    public var isEncodable: Bool {
+        switch self {
+        case .webp, .pdf: return true
+        default:
+            let identifiers = CGImageDestinationCopyTypeIdentifiers() as? [String] ?? []
+            return identifiers.contains(utType.identifier)
+        }
+    }
+
+    /// Formats that can be written on this Mac, in display order.
+    public static var encodableCases: [ImageFormat] { allCases.filter(\.isEncodable) }
+
+    /// `self` when it can be written on this Mac, otherwise PNG.
+    public var encodableOrPNG: ImageFormat { isEncodable ? self : .png }
+
     /// Whether the format supports a lossy quality setting.
     public var supportsQuality: Bool { self == .jpeg || self == .heic || self == .webp || self == .avif }
 

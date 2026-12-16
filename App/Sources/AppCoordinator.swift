@@ -491,7 +491,7 @@ final class AppCoordinator {
             image = resampled
             scale = 1
         }
-        let format = settings.saveFormat
+        let format = settings.saveFormat.encodableOrPNG
         let name = FilenameTemplate.render(
             settings.filenameTemplate,
             context: FilenameContext(
@@ -531,7 +531,7 @@ final class AppCoordinator {
     private func presentSaveAs(_ flattened: CGImage, document: AnnotationDocument) {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [settings.saveFormat.utType]
+        panel.allowedContentTypes = [settings.saveFormat.encodableOrPNG.utType]
         panel.canCreateDirectories = true
         panel.directoryURL = settings.values.saveDirectoryURL
         panel.nameFieldStringValue = FilenameTemplate.render(
@@ -542,7 +542,7 @@ final class AppCoordinator {
             ))
         panel.level = .modalPanel
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let format = ImageFormat(fileExtension: url.pathExtension) ?? settings.saveFormat
+        let format = (ImageFormat(fileExtension: url.pathExtension) ?? settings.saveFormat).encodableOrPNG
         do {
             try ImageEncoder.write(flattened, to: url, format: format, pointScale: document.scale, quality: settings.jpegQuality)
             ToastPresenter.shared.show(String(localized: "Saved"), symbol: "square.and.arrow.down.fill", detail: url.lastPathComponent)

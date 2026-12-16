@@ -9,7 +9,13 @@ import Testing
 @MainActor
 @Suite("Window picking", .serialized)
 struct WindowPickTests {
-    @Test func pickWindowDetectsRealWindowsAndFinishes() async throws {
+    /// Needs at least one normal window on screen, which headless CI machines do not have.
+    nonisolated static var hasOnScreenWindow: Bool {
+        WindowList.onScreenWindows(excludingPID: nil).contains { $0.layer == 0 }
+    }
+
+    @Test(.enabled(if: hasOnScreenWindow, "requires a normal window on screen"))
+    func pickWindowDetectsRealWindowsAndFinishes() async throws {
         let screen = try #require(NSScreen.screens.first)
         let windows = WindowList.onScreenWindows(excludingPID: nil)
         let target = try #require(windows.first { $0.layer == 0 && screen.frame.contains($0.frame.center) })

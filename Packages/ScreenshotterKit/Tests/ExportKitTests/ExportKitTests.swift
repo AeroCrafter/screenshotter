@@ -66,7 +66,7 @@ struct FilenameTemplateTests {
 
 @Suite("Image encoder")
 struct ImageEncoderTests {
-    @Test(arguments: ImageFormat.allCases)
+    @Test(arguments: ImageFormat.encodableCases)
     func encodesEveryFormat(format: ImageFormat) throws {
         let data = try ImageEncoder.encode(makeImage(), format: format, pointScale: 2, quality: 0.8)
         // A flat 64×48 image compresses to only a few dozen bytes in WebP.
@@ -95,6 +95,14 @@ struct ImageEncoderTests {
         let image = try #require(ImageEncoder.load(data: lossless)?.image)
         #expect(image.width == 120 && image.height == 80)
         #expect(image.alphaInfo != .none && image.alphaInfo != .noneSkipLast)
+    }
+
+    @Test func unsupportedFormatsFallBackToPNG() {
+        #expect(ImageFormat.encodableCases.contains(.png))
+        #expect(ImageFormat.encodableCases.contains(.webp))
+        for format in ImageFormat.allCases {
+            #expect(format.encodableOrPNG == (format.isEncodable ? format : .png))
+        }
     }
 
     @Test func fileExtensionMapping() {
