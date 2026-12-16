@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-16
+
+### Fixed
+- Only formats this Mac can write are offered. AVIF is hidden on Macs whose ImageIO cannot encode it, and a previously chosen unsupported format falls back to PNG instead of failing to save.
+
 ## [1.0.2] - 2026-12-16
 
 ### Changed
@@ -49,7 +54,8 @@ All notable changes to this project are documented here. The format follows
 - English and Turkish localization, VoiceOver labels and keyboard control.
 - Sparkle updates, notarized DMG and Homebrew cask.
 
-[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/teamsnaptiva/screenshotter/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/teamsnaptiva/screenshotter/releases/tag/v1.0.0
