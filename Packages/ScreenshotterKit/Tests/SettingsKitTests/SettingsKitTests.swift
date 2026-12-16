@@ -93,6 +93,16 @@ struct URLCommandTests {
         #expect(URLCommand(url: URL(string: "screenshotter://capture?delay=500")!) == .capture(mode: .area, delay: 60, actions: nil, rect: nil))
     }
 
+    @Test func parsesScriptedScrollingCapture() {
+        #expect(
+            URLCommand(url: URL(string: "screenshotter://capture?mode=scrolling&rect=0,0,800,600&duration=5&action=save")!)
+                == .scrollingCapture(rect: CGRect(x: 0, y: 0, width: 800, height: 600), duration: 5, actions: [.save]))
+        #expect(
+            URLCommand(url: URL(string: "screenshotter://capture?mode=scrolling&rect=0,0,800,600")!)
+                == .scrollingCapture(rect: CGRect(x: 0, y: 0, width: 800, height: 600), duration: 10, actions: nil))
+        #expect(URLCommand(url: URL(string: "screenshotter://capture?mode=scrolling")!) == .capture(mode: .scrolling, delay: 0, actions: nil, rect: nil))
+    }
+
     @Test func rejectsInvalidInput() {
         #expect(URLCommand(url: URL(string: "https://capture")!) == nil)
         #expect(URLCommand(url: URL(string: "screenshotter://capture?rect=1,2,3")!) == nil)

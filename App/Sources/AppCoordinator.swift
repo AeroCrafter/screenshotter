@@ -248,6 +248,38 @@ final class AppCoordinator {
         }
     }
 
+    /// Scrolling capture of a fixed area (CG global points) that stops after `duration` seconds — URL scheme.
+    func scriptedScrollingCapture(_ globalRect: CGRect, duration: Int, actions: [PostCaptureAction]?) {
+        guard !isBusy, ensurePermission() else { return }
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        let appKitRect = ScreenGeometry.appKitRect(fromCG: globalRect, primaryScreenHeight: primaryHeight)
+        guard
+            let screen = NSScreen.screens.max(by: {
+                area($0.frame.intersection(appKitRect)) < area($1.frame.intersection(appKitRect))
+            }), area(screen.frame.intersection(appKitRect)) > 0
+        else {
+            ToastPresenter.shared.show(String(localized: "The requested area is not on any display."), symbol: "exclamationmark.triangle.fill")
+            return
+        }
+        let local = ScreenGeometry.localRect(fromAppKit: appKitRect.intersection(screen.frame), screenFrame: screen.frame)
+        isBusy = true
+        let frontmost = NSWorkspace.shared.frontmostApplication?.localizedName
+        let controller = ScrollingCaptureController(
+            displayID: screen.displayID, screenFrame: screen.frame, scale: screen.backingScaleFactor, rect: local,
+            service: captureService, autoFinishAfter: TimeInterval(duration)
+        ) { [weak self] image, scale in
+            guard let self else { return }
+            self.scrolling = nil
+            self.isBusy = false
+            guard let image else { return }
+            var document = AnnotationDocument(baseImage: image, scale: scale)
+            document.sourceApplication = frontmost
+            self.deliver(document, actions: actions)
+        }
+        scrolling = controller
+        controller.start()
+    }
+
     private func area(_ rect: CGRect) -> CGFloat { rect.isNull ? 0 : rect.width * rect.height }
 
     private static func milliseconds(since start: ContinuousClock.Instant) -> Int {
@@ -739,6 +771,8 @@ final class AppCoordinator {
             } else {
                 startCapture(mode, delay: delay, actions: actions)
             }
+        case .scrollingCapture(let rect, let duration, let actions):
+            scriptedScrollingCapture(rect, duration: duration, actions: actions)
         case .repeatLast(let actions):
             repeatLastCapture(actions: actions)
         case .allInOne:

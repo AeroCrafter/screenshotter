@@ -20,14 +20,32 @@ public final class ScrollingCaptureController {
     private var loop: Task<Void, Never>?
     private var finished = false
 
+    private let autoFinishAfter: TimeInterval?
+
     /// - Parameters:
     ///   - rect: region in the display's local coordinates (points, top-left origin).
-    public init(snapshot: DisplaySnapshot, rect: CGRect, service: ScreenCaptureService, completion: @escaping (CGImage?, CGFloat) -> Void) {
-        displayID = snapshot.displayID
+    public convenience init(snapshot: DisplaySnapshot, rect: CGRect, service: ScreenCaptureService, completion: @escaping (CGImage?, CGFloat) -> Void) {
+        self.init(displayID: snapshot.displayID, screenFrame: snapshot.frame, scale: snapshot.scale, rect: rect, service: service, completion: completion)
+    }
+
+    /// - Parameters:
+    ///   - rect: region in the display's local coordinates (points, top-left origin).
+    ///   - autoFinishAfter: finishes automatically after this many seconds (scripted captures); nil waits for Done.
+    public init(
+        displayID: CGDirectDisplayID,
+        screenFrame: CGRect,
+        scale: CGFloat,
+        rect: CGRect,
+        service: ScreenCaptureService,
+        autoFinishAfter: TimeInterval? = nil,
+        completion: @escaping (CGImage?, CGFloat) -> Void
+    ) {
+        self.displayID = displayID
         self.rect = rect
-        screenFrame = snapshot.frame
-        scale = snapshot.scale
+        self.screenFrame = screenFrame
+        self.scale = scale
         self.service = service
+        self.autoFinishAfter = autoFinishAfter
         self.completion = completion
     }
 
@@ -36,6 +54,12 @@ public final class ScrollingCaptureController {
         showControls()
         loop = Task { [weak self] in
             await self?.runLoop()
+        }
+        if let autoFinishAfter {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(autoFinishAfter))
+                self?.finish(cancelled: false)
+            }
         }
     }
 

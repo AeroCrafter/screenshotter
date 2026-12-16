@@ -23,6 +23,7 @@ public enum CaptureMode: String, CaseIterable, Sendable, Identifiable {
 /// ```
 /// screenshotter://capture?mode=area|window|fullscreen|scrolling|text[&delay=3][&action=copy,save,editor,pin]
 /// screenshotter://capture?rect=x,y,width,height[&action=…]     (global points, origin at the top-left of the main display)
+/// screenshotter://capture?mode=scrolling&rect=x,y,width,height[&duration=10][&action=…]   (scripted scrolling capture)
 /// screenshotter://repeat[?action=…]
 /// screenshotter://all-in-one
 /// screenshotter://open?path=/path/to/image.png
@@ -31,6 +32,8 @@ public enum CaptureMode: String, CaseIterable, Sendable, Identifiable {
 /// ```
 public enum URLCommand: Equatable, Sendable {
     case capture(mode: CaptureMode, delay: Int, actions: [PostCaptureAction]?, rect: CGRect?)
+    /// Scrolling capture of a fixed area that finishes automatically after `duration` seconds.
+    case scrollingCapture(rect: CGRect, duration: Int, actions: [PostCaptureAction]?)
     case repeatLast(actions: [PostCaptureAction]?)
     case allInOne
     case open(URL)
@@ -55,7 +58,12 @@ public enum URLCommand: Equatable, Sendable {
             let delay = min(60, max(0, Int(query["delay"] ?? "") ?? 0))
             let rect = query["rect"].flatMap(Self.parseRect)
             if query["rect"] != nil && rect == nil { return nil }
-            self = .capture(mode: mode, delay: delay, actions: actions, rect: rect)
+            if mode == .scrolling, let rect {
+                let duration = min(120, max(1, Int(query["duration"] ?? "") ?? 10))
+                self = .scrollingCapture(rect: rect, duration: duration, actions: actions)
+            } else {
+                self = .capture(mode: mode, delay: delay, actions: actions, rect: rect)
+            }
         case "repeat":
             self = .repeatLast(actions: actions)
         case "all-in-one", "allinone":

@@ -77,6 +77,7 @@ Works with Raycast, Alfred, Shortcuts and shell scripts:
 open "screenshotter://capture?mode=area"                       # area | window | fullscreen | scrolling | text
 open "screenshotter://capture?mode=fullscreen&delay=3&action=copy,save"
 open "screenshotter://capture?rect=0,0,1280,800&action=editor" # global points, top-left origin
+open "screenshotter://capture?mode=scrolling&rect=0,80,900,700&duration=8&action=editor"  # scripted scrolling capture
 open "screenshotter://repeat?action=pin"
 open "screenshotter://all-in-one"
 open "screenshotter://open?path=~/Desktop/image.png"

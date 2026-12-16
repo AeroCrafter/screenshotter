@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Scripted scrolling capture through the URL scheme: `screenshotter://capture?mode=scrolling&rect=…&duration=…`.
+
 ## [1.0.0]
 
 ### Added
