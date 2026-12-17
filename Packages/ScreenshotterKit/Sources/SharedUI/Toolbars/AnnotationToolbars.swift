@@ -41,7 +41,13 @@ struct StyleBarView: View {
     private static let lineWidths: [CGFloat] = [2, 4, 6, 10]
     private static let fontSizes: [CGFloat] = [16, 24, 36, 52]
     private static let intensities: [CGFloat] = [6, 12, 20, 32]
-    static let stamps = ["👍", "👎", "✅", "❌", "⭐️", "❤️", "🔥", "⚠️", "❓", "❗️", "💡", "👀", "🎉", "🚀", "😀", "😂", "😍", "🤔", "👉", "👈", "👆", "👇", "🐛", "📌"]
+    static let stamps = [
+        "👍", "👎", "✅", "❌", "⭐️", "❤️",
+        "🔥", "⚠️", "❓", "❗️", "💡", "👀",
+        "🎉", "🚀", "😀", "😂", "😍", "🤔",
+        "👉", "👈", "👆", "👇", "🐛", "📌",
+        "⬅️", "➡️", "⬆️", "⬇️", "🔍", "🎯",
+    ]
 
     var body: some View {
         let style = model.displayedStyle

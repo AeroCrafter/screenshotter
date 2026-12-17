@@ -267,6 +267,27 @@ struct OverlayInteractionTests {
         window.close()
     }
 
+    @Test func stampPickerOffersCalloutsInFullRows() throws {
+        let stamps = StyleBarView.stamps
+        #expect(Set(stamps).count == stamps.count)
+        #expect(stamps.count.isMultiple(of: 6))
+        let target = try #require(stamps.first { $0 == "🎯" })
+        let settings = makeSettings()
+        let services = EditorServices(copy: { _, _ in }, save: { _, _ in nil }, pin: { _, _ in }, recognizeText: { _ in })
+        let editor = EditorWindowController(document: AnnotationDocument(baseImage: makeSnapshot().image, scale: 2), services: services, settings: settings)
+        defer { editor.window?.close() }
+        let model = editor.model
+        model.tool = .stamp
+        let point = CGPoint(x: 160, y: 120)
+        model.setStampSymbol(target)
+        model.mouseDown(at: point, modifiers: [], clickCount: 1, tolerance: 4)
+        model.mouseUp(at: point, modifiers: [])
+        #expect(model.document.annotations.first?.shape == .stamp(center: point, symbol: target))
+
+        let inspector = InspectorView(controller: editor, viewModel: editor.viewModel).frame(width: InspectorView.width, height: 560)
+        try writeUISnapshot(of: NSHostingViewSized(inspector), named: "editor-stamps")
+    }
+
     @Test func toolbarsAndSettingsRender() throws {
         let settings = makeSettings()
         let model = AnnotationEditorModel(document: AnnotationDocument(baseImage: makeSnapshot().image, scale: 2), settings: settings, tool: .arrow)
